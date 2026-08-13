@@ -47,3 +47,6 @@ src/
 ```
 
 Nội dung nói theo slide nằm trong `THUYET_TRINH_REACT_HOOKS.md`.
+
+Hướng dẫn cú pháp và các ví dụ được chú thích theo từng dòng nằm trong
+`HUONG_DAN_SU_DUNG_REACT_HOOKS.md`.
