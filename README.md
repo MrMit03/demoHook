@@ -29,6 +29,13 @@ npm run build
 5. Gõ tìm kiếm: state cục bộ ở `StudentList`, không cần đưa lên Context.
 6. Mở React DevTools để quan sát `AppProvider`, `StudentForm`, `StudentList` và các Hooks.
 
+## Phòng thí nghiệm Hooks trên giao diện
+
+- `useState`: kéo thanh GPA để lọc sinh viên đủ điều kiện học bổng và quan sát UI render lại.
+- `useRef`: chọn sinh viên, focus thẻ DOM và đọc kích thước thật của phần tử.
+- `useContext`: component con ở tầng sâu đọc số lượng, GPA trung bình, theme và đổi theme không cần prop drilling.
+- `useEffect`: chạy/dừng trình chiếu sinh viên; interval tự đổi dữ liệu, cập nhật title và được cleanup khi dừng.
+
 ## Cấu trúc chính
 
 ```text

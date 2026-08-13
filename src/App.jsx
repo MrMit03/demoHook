@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import HookMap from './components/HookMap.jsx'
+import HookPlayground from './components/HookPlayground.jsx'
 import StudentForm from './components/StudentForm.jsx'
 import StudentList from './components/StudentList.jsx'
 import { useAppContext } from './context/context.js'
@@ -26,11 +27,6 @@ function Header() {
 export default function App() {
   const { students } = useAppContext()
   const [editingStudent, setEditingStudent] = useState(null)
-  // Chỉ chạy lại khi số lượng sinh viên thay đổi.
-  useEffect(() => {
-    document.title = `${students.length} sinh viên · React Hooks Lab`
-  }, [students.length])
-
   return (
     <div id="top" className="app-shell">
       <Header />
@@ -47,6 +43,8 @@ export default function App() {
         </section>
 
         <HookMap />
+
+        <HookPlayground />
 
         <div className="workspace-grid">
           <StudentForm
