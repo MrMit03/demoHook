@@ -3,6 +3,8 @@ import { seedStudents } from '../data/students.js'
 import { AppContext } from './context.js'
 
 const STORAGE_KEY = 'fer202-react-hooks-students'
+const THEME_STORAGE_KEY = 'fer202-react-hooks-theme'
+
 function loadInitialStudents() {
   try {
     const saved = localStorage.getItem(STORAGE_KEY)
@@ -12,11 +14,21 @@ function loadInitialStudents() {
   }
 }
 
+function loadInitialTheme() {
+  try {
+    const savedTheme = localStorage.getItem(THEME_STORAGE_KEY)
+    if (savedTheme === 'light' || savedTheme === 'dark') return savedTheme
+    return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+  } catch {
+    return 'light'
+  }
+}
+
 export function AppProvider({ children }) {
   // useState: dữ liệu làm thay đổi giao diện phải đặt trong state.
   // Truyền function để chỉ đọc localStorage đúng một lần khi khởi tạo.
   const [students, setStudents] = useState(loadInitialStudents)
-  const [theme, setTheme] = useState('light')
+  const [theme, setTheme] = useState(loadInitialTheme)
   const [saveStatus, setSaveStatus] = useState('Đã tải dữ liệu')
 
   // useEffect: đồng bộ state React với hệ thống bên ngoài là localStorage.
@@ -31,6 +43,7 @@ export function AppProvider({ children }) {
   // useEffect thứ hai độc lập: đồng bộ theme với DOM.
   useEffect(() => {
     document.documentElement.dataset.theme = theme
+    localStorage.setItem(THEME_STORAGE_KEY, theme)
   }, [theme])
 
   function addStudent(student) {

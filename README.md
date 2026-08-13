@@ -2,6 +2,10 @@
 
 Demo CRUD sinh viên minh họa `useState`, `useRef`, `useContext` và `useEffect` trong cùng một luồng dữ liệu.
 
+Ứng dụng được chia thành ba trang dùng hash routing: **Tổng quan**, **Thực hành Hooks** và
+**Quản lý sinh viên**. `AppProvider` nằm ngoài các trang nên theme và dữ liệu sinh viên được chia sẻ
+xuyên suốt; lựa chọn sáng/tối còn được lưu vào `localStorage` để giữ nguyên sau khi tải lại.
+
 ## Chạy project
 
 Yêu cầu Node.js 20.19+ hoặc 22.12+.
@@ -48,6 +52,10 @@ src/
 │   ├── AppContext.jsx
 │   └── context.js
 ├── data/students.js
+├── pages/
+│   ├── HomePage.jsx
+│   ├── HooksPage.jsx
+│   └── StudentsPage.jsx
 ├── App.jsx
 ├── main.jsx
 └── styles.css

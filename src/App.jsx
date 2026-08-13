@@ -1,19 +1,43 @@
-import { useState } from 'react'
-import HookMap from './components/HookMap.jsx'
-import HookPlayground from './components/HookPlayground.jsx'
-import StudentForm from './components/StudentForm.jsx'
-import StudentList from './components/StudentList.jsx'
+import { useEffect, useState } from 'react'
+import HomePage from './pages/HomePage.jsx'
+import HooksPage from './pages/HooksPage.jsx'
+import StudentsPage from './pages/StudentsPage.jsx'
 import { useAppContext } from './context/context.js'
 
-function Header() {
+const pages = {
+  overview: { label: 'Tổng quan', title: 'Tổng quan React Hooks' },
+  hooks: { label: 'Thực hành Hooks', title: 'Phòng thí nghiệm React Hooks' },
+  students: { label: 'Quản lý sinh viên', title: 'CRUD sinh viên' },
+}
+
+function readPageFromHash() {
+  const pageFromHash = window.location.hash.replace(/^#\/?/, '')
+  return pages[pageFromHash] ? pageFromHash : 'overview'
+}
+
+function Header({ currentPage }) {
   const { theme, toggleTheme, saveStatus } = useAppContext()
 
   return (
     <header className="app-header">
-      <a className="brand" href="#top" aria-label="React Hooks Lab">
+      <a className="brand" href="#/overview" aria-label="React Hooks Lab - Trang tổng quan">
         <span className="brand-mark">⚛</span>
         <span><strong>Hooks Lab</strong><small>FER202 · ReactJS</small></span>
       </a>
+
+      <nav className="main-nav" aria-label="Điều hướng chính">
+        {Object.entries(pages).map(([pageId, page]) => (
+          <a
+            key={pageId}
+            href={`#/${pageId}`}
+            className={currentPage === pageId ? 'active' : ''}
+            aria-current={currentPage === pageId ? 'page' : undefined}
+          >
+            {page.label}
+          </a>
+        ))}
+      </nav>
+
       <div className="header-actions">
         <span className="save-status"><i />{saveStatus}</span>
         <button className="theme-button" type="button" onClick={toggleTheme}>
@@ -24,35 +48,40 @@ function Header() {
   )
 }
 
+function CurrentPage({ currentPage }) {
+  if (currentPage === 'hooks') return <HooksPage />
+  if (currentPage === 'students') return <StudentsPage />
+  return <HomePage />
+}
+
 export default function App() {
-  const { students } = useAppContext()
-  const [editingStudent, setEditingStudent] = useState(null)
+  const { theme } = useAppContext()
+  const [currentPage, setCurrentPage] = useState(readPageFromHash)
+
+  useEffect(() => {
+    function handleHashChange() {
+      setCurrentPage(readPageFromHash())
+      window.scrollTo({ top: 0, behavior: 'smooth' })
+    }
+
+    window.addEventListener('hashchange', handleHashChange)
+    return () => window.removeEventListener('hashchange', handleHashChange)
+  }, [])
+
+  useEffect(() => {
+    document.title = `${pages[currentPage].title} · Hooks Lab`
+  }, [currentPage])
+
   return (
     <div id="top" className="app-shell">
-      <Header />
+      <Header currentPage={currentPage} />
       <main>
-        <section className="hero">
-          <span className="kicker">Interactive demo · React 19</span>
-          <h1>Bốn Hooks. Một luồng dữ liệu rõ ràng.</h1>
-          <p>Thử thêm, sửa, xóa và tìm kiếm. Mở DevTools để quan sát state, context, effect và ref phối hợp.</p>
-          <div className="hero-stats">
-            <div><strong>{students.length}</strong><span>Sinh viên</span></div>
-            <div><strong>4</strong><span>Hooks cốt lõi</span></div>
-            <div><strong>CRUD</strong><span>Luồng demo</span></div>
-          </div>
-        </section>
-
-        <HookMap />
-
-        <HookPlayground />
-
-        <div className="workspace-grid">
-          <StudentForm
-            key={editingStudent?.id ?? 'new-student'}
-            editingStudent={editingStudent}
-            onFinishEditing={() => setEditingStudent(null)}
-          />
-          <StudentList onEdit={setEditingStudent} />
+        <div className="shared-theme-notice" role="status">
+          <span><i /> Theme dùng chung từ <code>AppProvider</code></span>
+          <strong>{theme === 'light' ? 'Sáng' : 'Tối'} · được giữ khi chuyển trang</strong>
+        </div>
+        <div className="page-view" key={currentPage}>
+          <CurrentPage currentPage={currentPage} />
         </div>
       </main>
       <footer>React Hooks Lab · Demo phục vụ thuyết trình FER202</footer>
