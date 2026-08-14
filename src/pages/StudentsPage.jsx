@@ -4,7 +4,7 @@ import StudentList from '../components/StudentList.jsx'
 import { useAppContext } from '../context/context.js'
 
 export default function StudentsPage() {
-  const { students, saveStatus } = useAppContext()
+  const { students, saveStatus, isLoading, apiError } = useAppContext()
   const [editingStudent, setEditingStudent] = useState(null)
 
   return (
@@ -19,8 +19,8 @@ export default function StudentsPage() {
           </p>
         </div>
         <div className="page-summary">
-          <strong>{students.length}</strong>
-          <span>Sinh viên · {saveStatus}</span>
+          <strong>{isLoading ? '...' : students.length}</strong>
+          <span>{apiError ? 'JSON Server offline' : `Sinh viên · ${saveStatus}`}</span>
         </div>
       </section>
 

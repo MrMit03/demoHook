@@ -28,7 +28,7 @@ export default function StudentForm({ editingStudent, onFinishEditing }) {
     setForm((currentForm) => ({ ...currentForm, [name]: value }))
   }
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault()
     const gpa = Number(form.gpa)
 
@@ -51,8 +51,14 @@ export default function StudentForm({ editingStudent, onFinishEditing }) {
       gpa,
     }
 
-    if (editingStudent) updateStudent(student)
-    else addStudent(student)
+    const wasSaved = editingStudent
+      ? await updateStudent(student)
+      : await addStudent(student)
+
+    if (!wasSaved) {
+      setError('Không thể lưu. Kiểm tra JSON Server và thử lại.')
+      return
+    }
 
     setForm(emptyForm)
     setError('')

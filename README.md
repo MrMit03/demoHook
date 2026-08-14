@@ -6,16 +6,40 @@ Demo CRUD sinh viên minh họa `useState`, `useRef`, `useContext` và `useEffec
 **Quản lý sinh viên**. `AppProvider` nằm ngoài các trang nên theme và dữ liệu sinh viên được chia sẻ
 xuyên suốt; lựa chọn sáng/tối còn được lưu vào `localStorage` để giữ nguyên sau khi tải lại.
 
-## Chạy project
+## Chạy project với JSON Server
 
 Yêu cầu Node.js 20.19+ hoặc 22.12+.
 
 ```bash
 npm install
+```
+
+Terminal 1 — chạy REST API tại `http://localhost:9999`:
+
+```bash
+npm run server
+```
+
+Terminal 2 — chạy giao diện React:
+
+```bash
 npm run dev
 ```
 
 Mở địa chỉ Vite in ra trong terminal (thường là `http://localhost:5173`).
+
+Các REST endpoint được sinh từ `database.json`:
+
+```text
+GET    http://localhost:9999/students
+GET    http://localhost:9999/students/:id
+POST   http://localhost:9999/students
+PUT    http://localhost:9999/students/:id
+DELETE http://localhost:9999/students/:id
+```
+
+`AppProvider` dùng `useEffect` để fetch `GET /students` khi mount. Cleanup gọi
+`AbortController.abort()` nếu Provider unmount trong lúc request chưa hoàn thành.
 
 Kiểm tra trước khi nộp:
 
@@ -28,7 +52,7 @@ npm run build
 
 1. Nhập sinh viên mới: `useState` giữ từng giá trị form và danh sách.
 2. Bấm **Sửa**: `key` tạo đúng phiên form; `useRef` + `useEffect` focus ô họ tên.
-3. Thêm/sửa/xóa rồi reload: `useEffect` đã đồng bộ dữ liệu với `localStorage`.
+3. Thêm/sửa/xóa rồi reload: dữ liệu vẫn còn vì JSON Server ghi thay đổi vào `database.json`.
 4. Bật chế độ tối: Context đưa theme xuống `Header`; Effect đồng bộ theme với DOM.
 5. Gõ tìm kiếm: state cục bộ ở `StudentList`, không cần đưa lên Context.
 6. Mở React DevTools để quan sát `AppProvider`, `StudentForm`, `StudentList` và các Hooks.
@@ -59,6 +83,7 @@ src/
 ├── App.jsx
 ├── main.jsx
 └── styles.css
+database.json                # Database được JSON Server phục vụ ở port 9999
 ```
 
 Nội dung nói theo slide nằm trong `THUYET_TRINH_REACT_HOOKS.md`.

@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useAppContext } from '../context/context.js'
 
 export default function StudentList({ onEdit }) {
-  const { students, deleteStudent, resetStudents } = useAppContext()
+  const { students, deleteStudent, resetStudents, isLoading, apiError } = useAppContext()
   const [query, setQuery] = useState('')
 
   const normalizedQuery = query.trim().toLowerCase()
@@ -36,13 +36,16 @@ export default function StudentList({ onEdit }) {
         <button className="button ghost" type="button" onClick={resetStudents}>Khôi phục data mẫu</button>
       </div>
 
+      {apiError && <p className="api-message error" role="alert">{apiError}</p>}
+      {isLoading && <p className="api-message loading-message">Đang fetch GET /students...</p>}
+
       <div className="table-wrapper">
         <table>
           <thead>
             <tr><th>Mã</th><th>Sinh viên</th><th>Chuyên ngành</th><th>GPA</th><th>Thao tác</th></tr>
           </thead>
           <tbody>
-            {filteredStudents.map((student) => (
+            {!isLoading && filteredStudents.map((student) => (
               <tr key={student.id}>
                 <td><code>{student.id}</code></td>
                 <td><strong>{student.name}</strong><small>{student.email}</small></td>
@@ -56,7 +59,9 @@ export default function StudentList({ onEdit }) {
             ))}
           </tbody>
         </table>
-        {filteredStudents.length === 0 && <p className="empty-state">Không tìm thấy sinh viên phù hợp.</p>}
+        {!isLoading && filteredStudents.length === 0 && !apiError && (
+          <p className="empty-state">Không tìm thấy sinh viên phù hợp.</p>
+        )}
       </div>
     </section>
   )

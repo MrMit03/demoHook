@@ -1,18 +1,8 @@
 import { useEffect, useState } from 'react'
-import { seedStudents } from '../data/students.js'
+import { seedStudents, STUDENTS_API_URL } from '../data/students.js'
 import { AppContext } from './context.js'
 
-const STORAGE_KEY = 'fer202-react-hooks-students'
 const THEME_STORAGE_KEY = 'fer202-react-hooks-theme'
-
-function loadInitialStudents() {
-  try {
-    const saved = localStorage.getItem(STORAGE_KEY)
-    return saved ? JSON.parse(saved) : seedStudents
-  } catch {
-    return seedStudents
-  }
-}
 
 function loadInitialTheme() {
   try {
@@ -24,55 +14,152 @@ function loadInitialTheme() {
   }
 }
 
+async function readJsonResponse(response, actionName) {
+  if (!response.ok) {
+    throw new Error(`${actionName} thất bại (HTTP ${response.status})`)
+  }
+  return response.status === 204 ? null : response.json()
+}
+
 export function AppProvider({ children }) {
-  // useState: dữ liệu làm thay đổi giao diện phải đặt trong state.
-  // Truyền function để chỉ đọc localStorage đúng một lần khi khởi tạo.
-  const [students, setStudents] = useState(loadInitialStudents)
+  const [students, setStudents] = useState([])
   const [theme, setTheme] = useState(loadInitialTheme)
-  const [saveStatus, setSaveStatus] = useState('Đã tải dữ liệu')
+  const [isLoading, setIsLoading] = useState(true)
+  const [apiError, setApiError] = useState('')
+  const [saveStatus, setSaveStatus] = useState('Đang kết nối API...')
 
-  // useEffect: đồng bộ state React với hệ thống bên ngoài là localStorage.
-  // Cleanup hủy timer cũ nếu students đổi liên tiếp hoặc Provider unmount.
+  // useEffect chạy sau lần render đầu tiên để fetch dữ liệu từ JSON Server.
+  // AbortController là phần cleanup: hủy request nếu Provider bị unmount.
   useEffect(() => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(students))
+    const controller = new AbortController()
 
-    const timerId = window.setTimeout(() => setSaveStatus('Đã lưu'), 500)
-    return () => window.clearTimeout(timerId)
-  }, [students])
+    async function fetchStudents() {
+      try {
+        const response = await fetch(STUDENTS_API_URL, { signal: controller.signal })
+        const data = await readJsonResponse(response, 'Tải sinh viên')
+        setStudents(data)
+        setApiError('')
+        setSaveStatus('Đã tải từ JSON Server')
+      } catch (error) {
+        if (error.name === 'AbortError') return
+        setApiError('Không kết nối được JSON Server. Hãy chạy: npm run server')
+        setSaveStatus('API chưa kết nối')
+      } finally {
+        if (!controller.signal.aborted) setIsLoading(false)
+      }
+    }
 
-  // useEffect thứ hai độc lập: đồng bộ theme với DOM.
+    fetchStudents()
+    return () => controller.abort()
+  }, [])
+
   useEffect(() => {
     document.documentElement.dataset.theme = theme
     localStorage.setItem(THEME_STORAGE_KEY, theme)
   }, [theme])
 
-  function addStudent(student) {
-    setSaveStatus('Đang lưu...')
-    setStudents((currentStudents) => [...currentStudents, student])
+  async function addStudent(student) {
+    setSaveStatus('Đang POST...')
+    setApiError('')
+
+    try {
+      const response = await fetch(STUDENTS_API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(student),
+      })
+      const createdStudent = await readJsonResponse(response, 'Thêm sinh viên')
+      setStudents((currentStudents) => [...currentStudents, createdStudent])
+      setSaveStatus('POST thành công')
+      return true
+    } catch (error) {
+      setApiError(error.message)
+      setSaveStatus('POST thất bại')
+      return false
+    }
   }
 
-  function updateStudent(updatedStudent) {
-    setSaveStatus('Đang lưu...')
-    setStudents((currentStudents) =>
-      currentStudents.map((student) =>
-        student.id === updatedStudent.id ? updatedStudent : student,
-      ),
-    )
+  async function updateStudent(updatedStudent) {
+    setSaveStatus('Đang PUT...')
+    setApiError('')
+
+    try {
+      const response = await fetch(`${STUDENTS_API_URL}/${encodeURIComponent(updatedStudent.id)}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(updatedStudent),
+      })
+      const savedStudent = await readJsonResponse(response, 'Cập nhật sinh viên')
+      setStudents((currentStudents) =>
+        currentStudents.map((student) =>
+          student.id === savedStudent.id ? savedStudent : student,
+        ),
+      )
+      setSaveStatus('PUT thành công')
+      return true
+    } catch (error) {
+      setApiError(error.message)
+      setSaveStatus('PUT thất bại')
+      return false
+    }
   }
 
-  function deleteStudent(id) {
-    setSaveStatus('Đang lưu...')
-    setStudents((currentStudents) => currentStudents.filter((student) => student.id !== id))
+  async function deleteStudent(id) {
+    setSaveStatus('Đang DELETE...')
+    setApiError('')
+
+    try {
+      const response = await fetch(`${STUDENTS_API_URL}/${encodeURIComponent(id)}`, {
+        method: 'DELETE',
+      })
+      await readJsonResponse(response, 'Xóa sinh viên')
+      setStudents((currentStudents) => currentStudents.filter((student) => student.id !== id))
+      setSaveStatus('DELETE thành công')
+      return true
+    } catch (error) {
+      setApiError(error.message)
+      setSaveStatus('DELETE thất bại')
+      return false
+    }
   }
 
-  function resetStudents() {
-    setSaveStatus('Đang lưu...')
-    setStudents(seedStudents)
+  async function resetStudents() {
+    setSaveStatus('Đang khôi phục data mẫu...')
+    setApiError('')
+
+    try {
+      await Promise.all(
+        students.map((student) =>
+          fetch(`${STUDENTS_API_URL}/${encodeURIComponent(student.id)}`, { method: 'DELETE' })
+            .then((response) => readJsonResponse(response, 'Xóa dữ liệu cũ')),
+        ),
+      )
+
+      const restoredStudents = await Promise.all(
+        seedStudents.map((student) =>
+          fetch(STUDENTS_API_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(student),
+          }).then((response) => readJsonResponse(response, 'Khôi phục sinh viên')),
+        ),
+      )
+
+      setStudents(restoredStudents)
+      setSaveStatus('Đã khôi phục JSON Server')
+      return true
+    } catch (error) {
+      setApiError(error.message)
+      setSaveStatus('Khôi phục thất bại')
+      return false
+    }
   }
 
   const value = {
     students,
     theme,
+    isLoading,
+    apiError,
     saveStatus,
     addStudent,
     updateStudent,
